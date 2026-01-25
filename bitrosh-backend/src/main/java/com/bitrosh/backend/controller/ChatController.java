@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -28,14 +29,14 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/chat")
+@RequestMapping("/api/v1/chats")
 @Tag(name = "Работа с чатами")
 public class ChatController {
 
     private final ChatService chatService;
 
     @Operation(summary = "Получить список моих чатов")
-    @GetMapping("/my")
+    @GetMapping
     public List<ChatResDto> getMyChats(
             @AuthenticationPrincipal User user,
             @RequestParam("workspace_name") String workspaceName
@@ -44,7 +45,7 @@ public class ChatController {
     }
 
     @Operation(summary = "Создание приватного чата (чат с 1 пользователем)")
-    @PostMapping("/create/private")
+    @PostMapping("/private")
     public ChatResDtoWithWorkspace createPrivateChat(
             @AuthenticationPrincipal User user,
             @RequestBody PrivateChatCreationDto dto
@@ -53,7 +54,7 @@ public class ChatController {
     }
 
     @Operation(summary = "Создание группового чата (чат с несколькими пользователями)")
-    @PostMapping("/create/group")
+    @PostMapping("/group")
     public ChatResDtoWithWorkspace createGroupChat(
             @AuthenticationPrincipal User user,
             @RequestBody GroupChatCreationDto dto
@@ -62,7 +63,7 @@ public class ChatController {
     }
 
     @Operation(summary = "Создание канала")
-    @PostMapping("/create/channel")
+    @PostMapping("/channel")
     public ChatResDtoWithWorkspace createChanel(
             @AuthenticationPrincipal User user,
             @RequestBody ChannelCreationDto dto
@@ -71,92 +72,82 @@ public class ChatController {
     }
 
     @Operation(summary = "Добавить пользователя в групповой чат")
-    @PostMapping("/add/group")
+    @PostMapping("/{chatId}/members")
     public ChatResDtoWithWorkspace addUserToGroupChat(
             @AuthenticationPrincipal User user,
+            @PathVariable("chatId") Long chatId,
             @RequestParam(value = "user_id", required = false) Long userId,
             @RequestParam(value = "username", required = false) String username,
-            @RequestParam("chat_id") Long chatId,
-            @RequestParam("role") WorkspaceOrChatRoleDto role
+            @RequestParam(value = "role", required = false) WorkspaceOrChatRoleDto role
     ) {
-        return chatService.addUserToGroupChat(user, userId, username, chatId, role.name());
-    }
-
-    @Operation(summary = "Добавить пользователя в канал")
-    @PostMapping("/add/channel")
-    public ChatResDtoWithWorkspace addUserToChannel(
-            @AuthenticationPrincipal User user,
-            @RequestParam(value = "user_id", required = false) Long userId,
-            @RequestParam(value = "username", required = false) String username,
-            @RequestParam("chat_id") Long chatId
-    ) {
-        return chatService.addUserToChannel(user, userId, username, chatId);
+        String roleName = role != null ? role.name() : null;
+        return chatService.addUserToGroupChat(user, userId, username, chatId, roleName);
     }
 
     @Operation(summary = "Удалить пользователя из группового чата или канала")
-    @PostMapping("/remove/user")
+    @DeleteMapping("/{chatId}/members/{userId}")
     public ChatResDtoWithWorkspace removeUserFromGroupChat(
             @AuthenticationPrincipal User user,
-            @RequestParam("user_id") Long userId,
-            @RequestParam("chat_id") Long chatId
+            @PathVariable("chatId") Long chatId,
+            @PathVariable("userId") Long userId
     ) {
         return chatService.removeUserFromGroupChatOrChannel(user, userId, chatId);
     }
 
     @Operation(summary = "Выйти из группового чата или канала")
-    @PostMapping("/leave")
+    @DeleteMapping("/{chatId}/members/me")
     public void leaveFromGroupChat(
             @AuthenticationPrincipal User user,
-            @RequestParam("chat_id") Long chatId
+            @PathVariable("chatId") Long chatId
     ) {
         chatService.leaveFromGroupChatChannel(user, chatId);
     }
 
     @Operation(summary = "Удалить чат")
-    @DeleteMapping("/delete")
+    @DeleteMapping("/{chatId}")
     public void deleteChat(
             @AuthenticationPrincipal User user,
-            @RequestParam("chat_id") Long chatId
+            @PathVariable("chatId") Long chatId
     ) {
         chatService.deleteChat(user, chatId);
     }
 
     @Operation(summary = "Переименовать групповой чат или канал")
-    @PostMapping("/rename")
+    @PatchMapping("/{chatId}")
     public ChatResDtoWithWorkspace renameGroupChat(
             @AuthenticationPrincipal User user,
-            @RequestParam("chat_id") Long chatId,
+            @PathVariable("chatId") Long chatId,
             @RequestParam("new_title") String newTitle
     ) {
         return chatService.renameGroupChatOrChannel(user, chatId, newTitle);
     }
 
     @Operation(summary = "Получить список пользователей в чате")
-    @GetMapping("/{chat_id}/users")
+    @GetMapping("/{chatId}/users")
     public List<UserInfoByChatDto> getUsersInChat(
             @AuthenticationPrincipal User user,
-            @PathVariable("chat_id") Long chatId
+            @PathVariable("chatId") Long chatId
     ) {
         return chatService.getUsersInChat(user, chatId);
     }
 
     @Operation(summary = "Получить список пользователей, с которыми ещё " +
             "не создан личный чат в рамках заданного рабочего пространства")
-    @GetMapping("/{workspace_name}/users/without-private-chat")
+    @GetMapping("/workspaces/{workspaceName}/users/without-private-chat")
     public List<UserInfoDto> getUsersWithoutPrivateChat(
             @AuthenticationPrincipal User user,
-            @PathVariable("workspace_name") String workspaceName
+            @PathVariable("workspaceName") String workspaceName
     ) {
         return chatService.getUsersWithoutPrivateChat(user, workspaceName);
     }
 
     @Operation(summary = "Есть ли у пользователя приватный чат с заданным " +
             "пользователем в заданном рабочем пространстве")
-    @GetMapping("/{workspace_name}/users/has-private-chat")
+    @GetMapping("/workspaces/{workspaceName}/users/has-private-chat")
     public BooleanDto hasPrivateChat(
             @AuthenticationPrincipal User user,
             @RequestParam("user_id") Long userId,
-            @PathVariable("workspace_name") String workspaceName
+            @PathVariable("workspaceName") String workspaceName
     ) {
         return BooleanDto.builder()
                 .value(chatService.isPrivateChatAlreadyExists(user, userId, workspaceName))

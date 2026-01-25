@@ -28,7 +28,7 @@ class MessageView extends StatefulWidget {
 class _MessageViewState extends State<MessageView> {
   late Message _message;
   bool isHighlighted = false;
-  late User2 _user;
+  late User _user;
   late bool _isMyMessage;
 
   @override

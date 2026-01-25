@@ -1,0 +1,93 @@
+{
+  "@@locale": "ru",
+  "appTitle": "BiTrosh",
+  "@appTitle": {
+    "description": "Название приложения"
+  },
+  "login": "Войти",
+  "@login": {
+    "description": "Кнопка входа"
+  },
+  "username": "Имя пользователя",
+  "@username": {
+    "description": "Поле имени пользователя"
+  },
+  "password": "Пароль",
+  "@password": {
+    "description": "Поле пароля"
+  },
+  "cancel": "Отмена",
+  "@cancel": {
+    "description": "Кнопка отмены"
+  },
+  "save": "Сохранить",
+  "@save": {
+    "description": "Кнопка сохранения"
+  },
+  "create": "Создать",
+  "@create": {
+    "description": "Кнопка создания"
+  },
+  "edit": "Редактировать",
+  "@edit": {
+    "description": "Кнопка редактирования"
+  },
+  "delete": "Удалить",
+  "@delete": {
+    "description": "Кнопка удаления"
+  },
+  "title": "Заголовок",
+  "@title": {
+    "description": "Поле заголовка"
+  },
+  "description": "Описание",
+  "@description": {
+    "description": "Поле описания"
+  },
+  "name": "Название",
+  "@name": {
+    "description": "Поле названия"
+  },
+  "writeMessage": "Написать сообщение...",
+  "@writeMessage": {
+    "description": "Подсказка для поля сообщения"
+  },
+  "newComment": "Новый комментарий...",
+  "@newComment": {
+    "description": "Подсказка для поля комментария"
+  },
+  "replyToComment": "Ответ на комментарий...",
+  "@replyToComment": {
+    "description": "Подсказка для ответа на комментарий"
+  },
+  "editColumn": "Редактировать колонку",
+  "@editColumn": {
+    "description": "Заголовок диалога редактирования колонки"
+  },
+  "newColumn": "Новая колонка",
+  "@newColumn": {
+    "description": "Заголовок диалога создания колонки"
+  },
+  "editCard": "Редактировать карточку",
+  "@editCard": {
+    "description": "Заголовок диалога редактирования карточки"
+  },
+  "newCard": "Новая карточка",
+  "@newCard": {
+    "description": "Заголовок диалога создания карточки"
+  },
+  "comments": "Комментарии: {title}",
+  "@comments": {
+    "description": "Заголовок диалога комментариев",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredField": "Обязательное поле",
+  "@requiredField": {
+    "description": "Сообщение об обязательном поле"
+  }
+}
+

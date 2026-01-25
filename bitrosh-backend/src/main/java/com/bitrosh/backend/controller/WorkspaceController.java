@@ -14,6 +14,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -84,6 +85,27 @@ public class WorkspaceController {
             @RequestParam("workspace_name") String workspaceName
     ) {
         workspaceService.setCurrentWorkspace(user, workspaceName);
+    }
+
+    @Operation(summary = "Изменить роль пользователя в рабочем пространстве")
+    @PatchMapping("/update-user-role")
+    public void updateUserRole(
+            @AuthenticationPrincipal User user,
+            @RequestParam("workspace_name") String workspaceName,
+            @RequestParam("username") String username,
+            @RequestParam("role") WorkspaceOrChatRoleDto role
+    ) {
+        workspaceService.updateUserRole(user, workspaceName, username, role.name());
+    }
+
+    @Operation(summary = "Удалить пользователя из рабочего пространства")
+    @DeleteMapping("/remove-user")
+    public void removeUser(
+            @AuthenticationPrincipal User user,
+            @RequestParam("workspace_name") String workspaceName,
+            @RequestParam("username") String username
+    ) {
+        workspaceService.removeUser(user, workspaceName, username);
     }
 
 }

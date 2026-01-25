@@ -14,6 +14,7 @@ import com.bitrosh.backend.exception.IllegalOperationException;
 import com.bitrosh.backend.exception.NoRulesException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -32,7 +33,7 @@ public class BoardColumnService {
         return dtoMapper.map(boardColumnRepository.findByWorkspaceName(workspaceName), BoardColumnResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BoardColumnResDto createColumn(User user, BoardColumnReqDto boardDto) {
         if (workspaceService.hasNoRulesForWorkspace(user, boardDto.getWorkspaceName())) {
             throw new NoRulesException("У пользователя нет прав на создание колонки в этом рабочеим пространстве");
@@ -47,7 +48,7 @@ public class BoardColumnService {
                 BoardColumnResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BoardColumnResDto updateColumn(User user, Long id, BoardColumnReqDto boardDto) {
         BoardColumn column = boardColumnRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Колонка не найдена"));
@@ -75,7 +76,7 @@ public class BoardColumnService {
         return dtoMapper.map(column, BoardColumnResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteColumn(User user, Long id) {
         BoardColumn column = boardColumnRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Колонка не найдена"));

@@ -38,6 +38,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -94,7 +95,7 @@ public class ChatService {
         }).collect(Collectors.toList());
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatResDtoWithWorkspace createPrivateChat(User user, PrivateChatCreationDto dto) {
         Workspace workspace = workspaceRepository.findById(dto.getWorkspaceName())
                 .orElseThrow(() -> new EntityNotFoundException("Рабочее пространство не найдено"));
@@ -177,7 +178,7 @@ public class ChatService {
         return chatUserRepository.existsByChatIdAndUserId(chatId, userId);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatResDtoWithWorkspace createGroupChat(User user, GroupChatCreationDto dto) {
         Workspace workspace = workspaceRepository.findById(dto.getWorkspaceName())
                 .orElseThrow(() -> new EntityNotFoundException("Рабочее пространство не найдено"));
@@ -244,7 +245,7 @@ public class ChatService {
         return res;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatResDtoWithWorkspace createChannel(User user, ChannelCreationDto dto) {
         Workspace workspace = workspaceRepository.findById(dto.getWorkspaceName())
                 .orElseThrow(() -> new EntityNotFoundException("Рабочее пространство не найдено"));
@@ -286,7 +287,7 @@ public class ChatService {
         return res;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatResDtoWithWorkspace addUserToGroupChat(User user, Long userId, String username, Long chatId, String role) {
         Chat chat = chatRepository.findById(chatId)
                 .orElseThrow(() -> new EntityNotFoundException("Чат с таким id не найден"));
@@ -368,7 +369,7 @@ public class ChatService {
         return res;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatResDtoWithWorkspace addUserToChannel(User user, Long userId, String username, Long chatId) {
         Chat chat = chatRepository.findById(chatId)
                 .orElseThrow(() -> new EntityNotFoundException("Канал с таким id не найден"));
@@ -440,7 +441,7 @@ public class ChatService {
         return res;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatResDtoWithWorkspace removeUserFromGroupChatOrChannel(User user, Long userId, Long chatId) {
         Chat chat = chatRepository.findById(chatId)
                 .orElseThrow(() -> new EntityNotFoundException("Чат с таким id не найден"));
@@ -491,7 +492,7 @@ public class ChatService {
         return res;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void leaveFromGroupChatChannel(User user, Long chatId) {
         Chat chat = chatRepository.findById(chatId)
                 .orElseThrow(() -> new EntityNotFoundException("Чат с таким id не найден"));
@@ -520,7 +521,7 @@ public class ChatService {
                 .build()));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteChat(User user, Long chatId) {
         Chat chat = chatRepository.findById(chatId)
                 .orElseThrow(() -> new EntityNotFoundException("Чат с таким id не найден"));
@@ -556,7 +557,7 @@ public class ChatService {
         chatRepository.delete(chat);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public ChatResDtoWithWorkspace renameGroupChatOrChannel(User user, Long chatId, String newTitle) {
         Chat chat = chatRepository.findById(chatId)
                 .orElseThrow(() -> new EntityNotFoundException("Чат с таким id не найден"));

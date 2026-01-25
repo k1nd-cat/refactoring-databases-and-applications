@@ -5,5 +5,5 @@ create table if not exists workspace
 (
     name varchar(128) primary key check (char_length(name) >= 1),
     title varchar(256),
-    created_at timestamp not null
+    created_at timestamptz not null default current_timestamp
 );

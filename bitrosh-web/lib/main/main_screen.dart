@@ -1,26 +1,19 @@
-import 'package:bitrosh/chat/bloc/chat_bloc.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import 'package:bitrosh/chat/chat_screen.dart';
-import 'package:bitrosh/chat/repository/chat_repository.dart';
-import 'package:bitrosh/chat/widgets/chat_app_bar.dart';
-import 'package:bitrosh/chat/widgets/message_view.dart';
-import 'package:bitrosh/create_chat/bloc/create_chat_bloc.dart';
+import 'package:bitrosh/chat/providers/chat_provider.dart';
 import 'package:bitrosh/create_chat/create_chat_screen.dart';
 import 'package:bitrosh/create_chat/model/created_chat.dart';
-import 'package:bitrosh/main/bloc/main_state.dart';
+import 'package:bitrosh/create_chat/providers/create_chat_provider.dart';
+import 'package:bitrosh/main/providers/main_provider.dart';
 import 'package:bitrosh/main/views/burger_menu_view.dart';
 import 'package:bitrosh/main/views/chats_list_view.dart';
 import 'package:bitrosh/repository/participants_repository.dart';
-import 'package:bitrosh/settings/bloc/settings_bloc.dart';
+import 'package:bitrosh/settings/providers/settings_provider.dart';
 import 'package:bitrosh/settings/settings_screen.dart';
 import 'package:bitrosh/widgets/styled_loading.dart';
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../chat/bloc/chat_event.dart' as chat;
-import '../chat/model/message.dart' as chat;
-
-import 'bloc/main_bloc.dart';
-import 'bloc/main_event.dart';
 import 'model/chat_preview.dart';
 
 class MainScreen extends StatefulWidget {
@@ -36,7 +29,9 @@ class _MainScreenState extends State<MainScreen> {
   @override
   void initState() {
     super.initState();
-    context.read<MainBloc>().add(LoadChatsPreviewEvent());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<MainProvider>().loadChatsPreview();
+    });
   }
 
   @override
@@ -56,122 +51,117 @@ class _MainScreenState extends State<MainScreen> {
     }
 
     return Scaffold(
-      body: BlocListener<MainBloc, MainState>(
-        listener: (context, state) {
-          if (state is MainAuthError) {
-            Navigator.pushReplacementNamed(context, '/');
+      body: Consumer<MainProvider>(
+        builder: (context, mainProvider, child) {
+          // Listen for auth error
+          if (mainProvider.state == MainViewState.authError) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) {
+                Navigator.pushReplacementNamed(context, '/');
+              }
+            });
           }
-          // else if (state is SendNewMessage2Chat) {
-          //   context.read<ChatBloc>().add(chat.NewMessageEvent(state.newMessage));
-          // }
-        },
-        child: BlocBuilder<MainBloc, MainState>(
-          builder: (context, state) {
-            if (state is MainLoading) {
-              return const StyledLoading();
-            } else if (state is MainChatPreviews) {
-              return Row(
-                children: [
-                  if ((screenWidth > 750 || state.openChatPreview == null) &&
-                      !_isBurgerMenu)
-                    SizedBox(
-                      width: chatPreviewsWidth,
-                      child: ChatsListView(
-                        key: ObjectKey(state.chatPreviews),
-                        chats: state.chatPreviews,
-                        selectedChatTitle: state.openChatPreview?.title,
-                        onSelectingChat: (ChatPreview chatPreview) {
-                          if (state.openChatPreview?.id == chatPreview.id)
-                            return;
-                          context
-                              .read<MainBloc>()
-                              .add(SelectChatEvent(chatPreview));
-                        },
-                        onCreateChat: () async {
-                          final participantsRepository =
-                              context.read<MainBloc>().participantsRepository;
-                          final status = await _showCreateChatDialog(
-                              context, participantsRepository);
-                          if (mounted) {
-                            context
-                                .read<MainBloc>()
-                                .add(FinishCreateChatEvent(status));
-                          }
-                        },
-                        onOpenBurgerMenu: () {
+
+          if (mainProvider.state == MainViewState.loading) {
+            return const StyledLoading();
+          } else if (mainProvider.state == MainViewState.loaded) {
+            return Row(
+              children: [
+                if ((screenWidth > 750 || mainProvider.currentChatPreview == null) &&
+                    !_isBurgerMenu)
+                  SizedBox(
+                    width: chatPreviewsWidth,
+                    child: ChatsListView(
+                      key: ObjectKey(mainProvider.chatPreviews),
+                      chats: mainProvider.chatPreviews,
+                      selectedChatTitle: mainProvider.currentChatPreview?.title,
+                      onSelectingChat: (ChatPreview chatPreview) {
+                        if (mainProvider.currentChatPreview?.id == chatPreview.id)
+                          return;
+                        mainProvider.selectChat(chatPreview);
+                      },
+                      onCreateChat: () async {
+                        final participantsRepository =
+                            mainProvider.participantsRepository;
+                        final status = await _showCreateChatDialog(
+                            context, participantsRepository);
+                        if (mounted && status != null) {
+                          mainProvider.finishCreateChat(status);
+                        }
+                      },
+                      onOpenBurgerMenu: () {
+                        setState(() {
+                          _isBurgerMenu = true;
+                        });
+                      },
+                    ),
+                  ),
+                if ((screenWidth > 750 || mainProvider.currentChatPreview == null) &&
+                    _isBurgerMenu)
+                  SizedBox(
+                    width: chatPreviewsWidth,
+                    child: BurgerMenuView(
+                        user: mainProvider.user!,
+                        onCloseBurgerMenu: () {
                           setState(() {
-                            _isBurgerMenu = true;
+                            _isBurgerMenu = false;
                           });
                         },
+                        onOpenSettings: () {
+                          showDialog(
+                              context: context,
+                              builder: (BuildContext context) =>
+                                  ChangeNotifierProvider(
+                                    create: (context) => SettingsProvider(),
+                                    child: const SettingsScreen(),
+                                  ));
+                        }),
+                  ),
+                if (screenWidth > 750 && mainProvider.currentChatPreview == null)
+                  Container(
+                    width: chatWidth,
+                    color: const Color.fromRGBO(45, 45, 50, 1),
+                    child: const Center(
+                      child: Text('Выберете, кому хотели бы написать'),
+                    ),
+                  ),
+                if (mainProvider.currentChatPreview != null &&
+                    mainProvider.chatProvider != null)
+                  SizedBox(
+                    width: chatWidth,
+                    child: ChangeNotifierProvider<ChatProvider>.value(
+                      key: ValueKey(mainProvider.currentChatPreview!.id),
+                      value: mainProvider.chatProvider!,
+                      child: ChatScreen(
+                        onLeaveChat: () => mainProvider.leaveChat(),
                       ),
                     ),
-                  if ((screenWidth > 750 || state.openChatPreview == null) &&
-                      _isBurgerMenu)
-                    SizedBox(
-                      width: chatPreviewsWidth,
-                      child: BurgerMenuView(
-                          user: state.user,
-                          onCloseBurgerMenu: () {
-                            setState(() {
-                              _isBurgerMenu = false;
-                            });
-                          },
-                          onOpenSettings: () {
-                            showDialog(
-                                context: context,
-                                builder: (BuildContext context) => BlocProvider(
-                                      create: (context) => SettingsBloc(),
-                                      child: const SettingsScreen(),
-                                    ));
-                          }),
-                    ),
-                  if (screenWidth > 750 && state.openChatPreview == null)
-                    Container(
-                      width: chatWidth,
-                      color: const Color.fromRGBO(79, 79, 81, 1),
-                      child: const Center(
-                        child: Text('Выберете, кому хотели бы написать'),
-                      ),
-                    ),
-                  if (state.openChatPreview != null)
-                    SizedBox(
-                      width: chatWidth,
-                      // constraints: BoxConstraints(maxWidth: chatWidth),
-                      child: BlocProvider(
-                        key: ObjectKey(state.chatBloc!),
-                        create: (context) => state.chatBloc!,
-                        child: ChatScreen(
-                          onLeaveChat: () =>
-                              context.read<MainBloc>().add(LeaveChatEvent()),
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            } else if (state is MainError) {
-              return const Center(
-                child: Text(
-                    'Произошла очень странная ошибка...\nПопробуйте зайти позже :('),
-              );
-            } else {
-              // context.read<MainBloc>().add(LoadChatsPreviewEvent());
-              // TODO: убрать эту строчку
-              return const Center(child: Text('Вот тут проблема'));
-            }
-          },
-        ),
+                  ),
+              ],
+            );
+          } else if (mainProvider.state == MainViewState.error) {
+            return Center(
+              child: Text(
+                mainProvider.errorMessage ??
+                    'Произошла очень странная ошибка...\nПопробуйте зайти позже :(',
+              ),
+            );
+          } else {
+            return const Center(child: Text('Вот тут проблема'));
+          }
+        },
       ),
     );
   }
 
-  Future<CreateChatStatus> _showCreateChatDialog(BuildContext context,
+  Future<CreateChatStatus?> _showCreateChatDialog(BuildContext context,
           ParticipantsRepository participantsRepository) async =>
       await showDialog<CreateChatStatus>(
         context: context,
         barrierDismissible: false,
-        builder: (BuildContext context) => BlocProvider(
-          create: (context) => CreateChatBloc(participantsRepository),
+        builder: (BuildContext context) => ChangeNotifierProvider(
+          create: (context) => CreateChatProvider(participantsRepository),
           child: const CreateChatScreen(),
         ),
-      ) as CreateChatStatus;
+      );
 }

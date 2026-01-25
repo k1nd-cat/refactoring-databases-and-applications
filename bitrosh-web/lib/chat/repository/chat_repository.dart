@@ -137,7 +137,7 @@ class ChatRepository {
   Future<List<Participant>> getChatParticipants(int chatId) async {
     final token = await getToken();
     final response = await http.get(
-      Uri.parse('$url/chat/$chatId/users'),
+      Uri.parse('$url/api/v1/chats/$chatId/users'),
       headers: {
         'Authorization': 'Bearer $token',
       },
@@ -157,7 +157,7 @@ class ChatRepository {
   Future<void> addParticipant2Chat(int chatId, String username) async {
     final token = await getToken();
     final response = await http.post(
-      Uri.parse('$url/chat/add/group?username=$username&chat_id=$chatId&role=${Permissions.USER_RW.name}'),
+      Uri.parse('$url/api/v1/chats/$chatId/members?username=$username&role=${Permissions.USER_RW.name}'),
       headers: {
         'Authorization': 'Bearer $token',
       },
@@ -167,7 +167,7 @@ class ChatRepository {
   Future<void> addParticipant2Channel(int chatId, String username) async {
     final token = await getToken();
     final response = await http.post(
-      Uri.parse('$url/chat/add/channel?username=$username&chat_id=$chatId&role=${Permissions.USER_RO.name}'),
+      Uri.parse('$url/api/v1/chats/$chatId/members?username=$username&role=${Permissions.USER_RO.name}'),
       headers: {
         'Authorization': 'Bearer $token',
       },
@@ -176,8 +176,8 @@ class ChatRepository {
 
   Future<void> removeUserFromChat(int chatId, int userId) async {
     final token = await getToken();
-    final response = await http.post(
-      Uri.parse('$url/chat/remove/user?chat_id=$chatId&user_id=$userId'),
+    final response = await http.delete(
+      Uri.parse('$url/api/v1/chats/$chatId/members/$userId'),
       headers: {
         'Authorization': 'Bearer $token',
       },
@@ -186,8 +186,8 @@ class ChatRepository {
 
   Future<void> renameChat(int chatId, String title) async {
     final token = await getToken();
-    final response = await http.post(
-      Uri.parse('$url/chat/rename?chat_id=$chatId&new_title=$title'),
+    final response = await http.patch(
+      Uri.parse('$url/api/v1/chats/$chatId?new_title=$title'),
       headers: {
         'Authorization': 'Bearer $token',
       },

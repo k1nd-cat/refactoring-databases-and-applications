@@ -1,44 +1,5 @@
 import 'roles.dart';
 
-// TODO: Решить проблему перезагрузки страницы: закинуть пользователя в localstorage и не использовать синглтон,
-// т.к. при обновлении страницы происходит ошибка
-@Deprecated('Использовать User2, который в дальнейшем переименовать на User')
-class User {
-  static User? _user;
-
-  late int id;
-  late String username;
-  late Role role;
-  late Workspace? currentWorkspace;
-
-  factory User() {
-    _user ??= User._();
-    return _user!;
-  }
-
-  User._() {
-    _user = this;
-  }
-
-  void fromUserInfo(UserInfo info) {
-    _user!.id = info.userId;
-    _user!.username = info.username;
-    _user!.role = info.role;
-    _user!.currentWorkspace = info.currentWorkspace;
-  }
-
-  @override
-  String toString() {
-    return '''
-id: $id
-username: $username
-role: ${role.name}
-  workspace:
-${currentWorkspace.toString()}
-''';
-  }
-}
-
 class Workspace {
   String name;
   String title;
@@ -119,13 +80,13 @@ class UserInfo {
   }
 }
 
-class User2 {
+class User {
   int id;
   String username;
   Role role;
   Workspace? currentWorkspace;
 
-  User2({
+  User({
     required this.id,
     required this.username,
     required this.role,
@@ -141,8 +102,8 @@ class User2 {
     };
   }
 
-  factory User2.fromJson(Map<String, dynamic> json) {
-    return User2(
+  factory User.fromJson(Map<String, dynamic> json) {
+    return User(
       id: json['id'] as int,
       username: json['username'] as String,
       role: RoleExtension.fromJson(json['role']),
@@ -152,7 +113,7 @@ class User2 {
     );
   }
 
-  factory User2.fromUserInfo(UserInfo info) => User2(
+  factory User.fromUserInfo(UserInfo info) => User(
         id: info.userId,
         username: info.username,
         role: info.role,

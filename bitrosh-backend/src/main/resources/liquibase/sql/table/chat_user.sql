@@ -6,7 +6,7 @@ create table if not exists chat_user
     id bigserial primary key,
     chat_id bigint not null references chat (id) on delete cascade,
     user_id bigint references users (id) not null,
-    join_at timestamp not null,
+    join_at timestamptz not null default current_timestamp,
     role_id bigint references roles (id) not null
 );
 

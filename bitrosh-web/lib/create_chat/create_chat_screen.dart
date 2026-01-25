@@ -1,13 +1,10 @@
-import 'package:bitrosh/create_chat/bloc/create_chat_event.dart';
-import 'package:bitrosh/main/bloc/main_event.dart';
-import 'package:bitrosh/widgets/styled_loading.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:provider/provider.dart';
 
-import '../main/model/chat_preview.dart';
-import '../model/participant.dart';
-import 'bloc/create_chat_bloc.dart';
-import 'bloc/create_chat_state.dart';
+import 'package:bitrosh/create_chat/providers/create_chat_provider.dart';
+import 'package:bitrosh/main/model/chat_preview.dart';
+import 'package:bitrosh/model/participant.dart';
+import 'package:bitrosh/widgets/styled_loading.dart';
 
 class CreateChatScreen extends StatefulWidget {
   const CreateChatScreen({super.key});
@@ -19,8 +16,8 @@ class CreateChatScreen extends StatefulWidget {
 class _CreateChatScreenState extends State<CreateChatScreen> {
   var _stage = CreateChatStage.typeSelection;
   late ChatType _chatType;
-  var _hasData = true;
-  final List<Participant> _participants = [];
+  var _hasData = false;
+  final List<Participant> _selectedParticipants = [];
   late final TextEditingController _titleController;
 
   @override
@@ -29,7 +26,11 @@ class _CreateChatScreenState extends State<CreateChatScreen> {
     _chatType = ChatType.values.first;
     _titleController = TextEditingController();
     _titleController.addListener(_isNextStepValid);
-    context.read<CreateChatBloc>().add(InitialEvent());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<CreateChatProvider>().initialize();
+      // Initialize button state for type selection stage
+      _isNextStepValid();
+    });
   }
 
   @override
@@ -41,149 +42,230 @@ class _CreateChatScreenState extends State<CreateChatScreen> {
 
   void _setChatType(ChatType type) => setState(() {
         _chatType = type;
+        _isNextStepValid();
       });
 
   void _isNextStepValid() {
-    if (_participants.isEmpty ||
-        (_chatType == ChatType.GROUP && _titleController.text.trim().isEmpty)) {
-      setState(() {
-        _hasData = false;
-      });
-      return;
-    } else {
+    if (_stage == CreateChatStage.typeSelection) {
+      // On type selection stage, button should be enabled if type is selected
+      // Type is always selected (initialized to first value), so enable button
       setState(() {
         _hasData = true;
       });
+    } else if (_stage == CreateChatStage.settings) {
+      // On settings stage, check participants and title for GROUP
+      if (_selectedParticipants.isEmpty ||
+          (_chatType == ChatType.GROUP && _titleController.text.trim().isEmpty)) {
+        setState(() {
+          _hasData = false;
+        });
+      } else {
+        setState(() {
+          _hasData = true;
+        });
+      }
     }
+  }
+
+  void _toggleParticipant(Participant participant) {
+    setState(() {
+      if (_selectedParticipants.contains(participant)) {
+        _selectedParticipants.remove(participant);
+      } else {
+        _selectedParticipants.add(participant);
+      }
+      _isNextStepValid();
+    });
+  }
+
+  void _selectParticipant(Participant participant) {
+    setState(() {
+      // For private chat, only one participant can be selected
+      _selectedParticipants.clear();
+      _selectedParticipants.add(participant);
+      _isNextStepValid();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<CreateChatBloc, CreateChatState>(
-      listener: (context, state) {
-        if (state is CreateChatExit) {
-          Navigator.pop(context, state.status);
+    return Consumer<CreateChatProvider>(
+      builder: (context, provider, child) {
+        // Listen for result and close dialog
+        if (provider.result != null) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted) {
+              Navigator.pop(context, provider.result);
+            }
+          });
         }
-      },
-      child: AlertDialog(
-        title: const Text('Создание чата'),
-        content: BlocBuilder<CreateChatBloc, CreateChatState>(builder: (context, state) {
-          if (state is CreateChatLoading) {
-            return const StyledLoading();
-          } else if (state is SelectingChatState) {
-            return               Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                ...ChatType.values.map((value) {
-                  return ListTile(
-                    title: Text(
-                      value.string(),
-                      style: const TextStyle(
-                        color: Color.fromRGBO(214, 214, 214, 1),
-                      ),
-                    ),
-                    leading: Radio(
-                      activeColor: const Color.fromRGBO(242, 196, 206, 1),
-                      value: value,
-                      groupValue: _chatType,
-                      onChanged: (type) => _setChatType(type!),
-                    ),
-                  );
-                })
-              ],
-            );
-        } else {
-            return Container();
-          }
-        }
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              context.read<CreateChatBloc>().add(CancelCreateChatEvent());
-            },
-            child: const Text('Отмена'),
+
+        return AlertDialog(
+          title: const Text('Создание чата'),
+          content: SizedBox(
+            width: 400,
+            child: _buildContent(provider),
           ),
-          TextButton(
-            onPressed: _hasData
-                ? () {
-                    switch (_stage) {
-                      case CreateChatStage.typeSelection:
-                        setState(() {
-                          _hasData = false;
-                          _stage = CreateChatStage.settings;
-                        });
-                        break;
-                      case CreateChatStage.settings:
-                        if (_chatType == ChatType.GROUP) {
-                          context.read<CreateChatBloc>().add(
-                              GroupChatSettingsSetEvent(
-                                  _titleController.text, _participants));
-                        } else {
-                          context.read<CreateChatBloc>().add(
-                              PrivateChatSettingsSetEvent(_participants.first));
-                        }
-                        break;
+          actions: _buildActions(provider),
+        );
+      },
+    );
+  }
+
+  Widget _buildContent(CreateChatProvider provider) {
+    if (provider.state == CreateChatViewState.loading) {
+      return const StyledLoading();
+    } else if (provider.state == CreateChatViewState.selectingChatType) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ...ChatType.values.map((value) {
+            return ListTile(
+              title: Text(
+                value.string(),
+                style: const TextStyle(
+                  color: Color.fromRGBO(214, 214, 214, 1),
+                ),
+              ),
+              leading: Radio(
+                activeColor: const Color.fromRGBO(242, 196, 206, 1),
+                value: value,
+                groupValue: _chatType,
+                onChanged: (type) => _setChatType(type!),
+              ),
+            );
+          })
+        ],
+      );
+    } else if (provider.state == CreateChatViewState.privateChatSettings) {
+      if (provider.participants.isEmpty) {
+        return const Padding(
+          padding: EdgeInsets.all(20.0),
+          child: Text(
+            'Нет доступных участников для создания приватного чата',
+            textAlign: TextAlign.center,
+          ),
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('Выберите участника:'),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 200,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: provider.participants.length,
+              itemBuilder: (context, index) {
+                final participant = provider.participants[index];
+                return RadioListTile<Participant>(
+                  title: Text(
+                    participant.username,
+                    style: const TextStyle(
+                      color: Color.fromRGBO(214, 214, 214, 1),
+                    ),
+                  ),
+                  value: participant,
+                  groupValue: _selectedParticipants.isNotEmpty ? _selectedParticipants.first : null,
+                  onChanged: (Participant? value) {
+                    if (value != null) {
+                      _selectParticipant(value);
                     }
-                  }
-                : null,
-            child: const Text('Далее'),
+                  },
+                );
+              },
+            ),
           ),
         ],
+      );
+    } else if (provider.state == CreateChatViewState.groupChatSettings) {
+      if (provider.participants.isEmpty) {
+        return const Padding(
+          padding: EdgeInsets.all(20.0),
+          child: Text(
+            'Нет доступных участников для создания группового чата',
+            textAlign: TextAlign.center,
+          ),
+        );
+      }
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextField(
+            controller: _titleController,
+            decoration: const InputDecoration(
+              labelText: 'Название чата',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Text('Выберите участников:'),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 200,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: provider.participants.length,
+              itemBuilder: (context, index) {
+                final participant = provider.participants[index];
+                return CheckboxListTile(
+                  title: Text(
+                    participant.username,
+                    style: const TextStyle(
+                      color: Color.fromRGBO(214, 214, 214, 1),
+                    ),
+                  ),
+                  value: _selectedParticipants.contains(participant),
+                  onChanged: (_) => _toggleParticipant(participant),
+                );
+              },
+            ),
+          ),
+        ],
+      );
+    } else {
+      return Container();
+    }
+  }
+
+  List<Widget> _buildActions(CreateChatProvider provider) {
+    return [
+      TextButton(
+        onPressed: () {
+          provider.cancel();
+        },
+        child: const Text('Отмена'),
       ),
-    );
+      TextButton(
+        onPressed: _hasData
+            ? () {
+                switch (_stage) {
+                  case CreateChatStage.typeSelection:
+                    setState(() {
+                      _hasData = false;
+                      _stage = CreateChatStage.settings;
+                    });
+                    provider.selectChatType(_chatType);
+                    break;
+                  case CreateChatStage.settings:
+                    if (_chatType == ChatType.GROUP) {
+                      provider.finishGroupChat(
+                          _titleController.text, _selectedParticipants);
+                    } else {
+                      provider.finishPrivateChat(_selectedParticipants.first);
+                    }
+                    break;
+                }
+              }
+            : null,
+        child: const Text('Далее'),
+      ),
+    ];
   }
 }
 
 enum CreateChatStage {
   typeSelection,
   settings,
-}
-
-class SelectChatType extends StatefulWidget {
-  final ChatType selectedValue;
-  final void Function(ChatType chatType) onChanged;
-
-  const SelectChatType({
-    required this.selectedValue,
-    required this.onChanged,
-    super.key,
-  });
-
-  @override
-  State<SelectChatType> createState() => _SelectChatTypeState();
-}
-
-class _SelectChatTypeState extends State<SelectChatType> {
-  late ChatType _selectedValue;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedValue = widget.selectedValue;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        ...ChatType.values.map((value) {
-          return ListTile(
-            title: Text(value.string()),
-            leading: Radio(
-              value: value,
-              groupValue: _selectedValue,
-              onChanged: (newValue) {
-                setState(() {
-                  _selectedValue = newValue!;
-                });
-                widget.onChanged(_selectedValue);
-              },
-            ),
-          );
-        })
-      ],
-    );
-  }
 }

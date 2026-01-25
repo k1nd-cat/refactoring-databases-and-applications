@@ -16,6 +16,7 @@ import com.bitrosh.backend.exception.EntityNotFoundException;
 import com.bitrosh.backend.exception.NoRulesException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -28,7 +29,7 @@ public class CardService {
     private final WorkspaceService workspaceService;
     private final DtoMapper dtoMapper;
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CardResDto createCard(User user, CardReqDto cardReqDto) {
         BoardColumn boardColumn = boardColumnRepository.findById(cardReqDto.getBoardColumnId())
                 .orElseThrow(() -> new EntityNotFoundException("Колонка с таким id не была найдена"));
@@ -51,7 +52,7 @@ public class CardService {
                 .build()), CardResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CardResDto updateCard(User user, Long id, CardReqDto cardReqDto) {
         Card card = cardRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Карточка с таким id не была найдена"));
@@ -111,7 +112,7 @@ public class CardService {
         return dtoMapper.map(cardRepository.findByWorkspaceName(workspaceName), CardResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteCard(User user, Long id) {
         Card card = cardRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Карточка с таким id не была найдена"));

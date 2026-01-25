@@ -1,12 +1,10 @@
 import 'package:bitrosh/auth/widgets/auth_form.dart';
+import 'package:bitrosh/auth/widgets/sign_up_form.dart';
 import 'package:bitrosh/auth/widgets/workspace_form.dart';
+import 'package:bitrosh/providers/auth_provider.dart';
 import 'package:bitrosh/widgets/styled_loading.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
-import 'bloc/auth_bloc.dart';
-import 'bloc/auth_event.dart';
-import 'bloc/auth_state.dart';
+import 'package:provider/provider.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -16,55 +14,78 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
+  bool _isSignUpMode = false;
 
   @override
   void initState() {
     super.initState();
-    context.read<AuthBloc>().add(CheckAuthEvent());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<AuthProvider>().checkAuth();
+    });
+  }
+
+  void _switchMode() {
+    setState(() {
+      _isSignUpMode = !_isSignUpMode;
+    });
+    // Очищаем ошибку при переключении режима
+    context.read<AuthProvider>().clearError();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-          automaticallyImplyLeading: false,
+        automaticallyImplyLeading: false,
       ),
       body: Center(
-        child: BlocListener<AuthBloc, AuthState>(
-          listener: (context, state) {
-            if (state is Authenticated) {
-              Navigator.pushReplacementNamed(context, '/main');
+        child: Consumer<AuthProvider>(
+          builder: (context, authProvider, child) {
+            if (authProvider.status == AuthStatus.loading) {
+              return const StyledLoading();
+            } else if (authProvider.status == AuthStatus.workspaceSelection) {
+              return WorkSpaceForm(
+                onPressed: (String value) {
+                  authProvider.selectWorkspace(value);
+                },
+              );
+            } else if (authProvider.status == AuthStatus.unauthenticated ||
+                authProvider.status == AuthStatus.error) {
+              return Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (_isSignUpMode)
+                    SignUpForm(
+                      onPressed: (String username, String password) {
+                        authProvider.signUp(username, password);
+                      },
+                      errorMessage: authProvider.errorMessage,
+                    )
+                  else
+                    AuthForm(
+                      onPressed: (String username, String password) {
+                        authProvider.login(username, password);
+                      },
+                      errorMessage: authProvider.errorMessage,
+                    ),
+                  const SizedBox(height: 20),
+                  TextButton(
+                    onPressed: _switchMode,
+                    child: Text(
+                      _isSignUpMode
+                          ? 'Уже есть аккаунт? Войти'
+                          : 'Нет аккаунта? Зарегистрироваться',
+                    ),
+                  ),
+                ],
+              );
+            } else if (authProvider.status == AuthStatus.authenticated) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                Navigator.pushReplacementNamed(context, '/main');
+              });
             }
+            return Container();
           },
-          child: BlocBuilder<AuthBloc, AuthState>(
-            builder: (context, state) {
-              if (state is AuthLoading) {
-                return const StyledLoading();
-              } else if (state is AuthError) {
-                return Text(
-                  state.message,
-                  style: const TextStyle(fontSize: 30),
-                );
-              } else if (state is Unauthenticated || state is AuthError) {
-                return AuthForm(
-                  onPressed: (String username, String password) {
-                    context
-                        .read<AuthBloc>()
-                        .add(LoginEvent(username, password));
-                  },
-                  errorMessage: state is AuthError ? state.message : null,
-                );
-              } else if (state is WorkspaceInitial) {
-                return WorkSpaceForm(
-                  onPressed: (String value) {
-                    context.read<AuthBloc>().add(CheckWorkspaceEvent(value));
-                  },
-                  workspaces: state.workspaces,
-                );
-              }
-              return Container();
-            },
-          ),
         ),
       ),
     );

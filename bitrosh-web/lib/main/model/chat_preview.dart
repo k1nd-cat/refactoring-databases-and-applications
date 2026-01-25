@@ -153,6 +153,6 @@ extension ChatTypeExtension on ChatType {
   String string() => switch (this) {
         ChatType.GROUP => 'Групповой',
         ChatType.PRIVATE => 'Личный',
-        ChatType.CHANNEL => 'Группа',
+        ChatType.CHANNEL => 'Канал',
       };
 }

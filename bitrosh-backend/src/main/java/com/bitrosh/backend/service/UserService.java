@@ -5,7 +5,6 @@ import com.bitrosh.backend.dao.entity.UserWorkspace;
 import com.bitrosh.backend.dao.repository.RoleRepository;
 import com.bitrosh.backend.dao.repository.UserWorkspaceRepository;
 import com.bitrosh.backend.dao.specification.UserSpecifications;
-import com.bitrosh.backend.dto.auth.CreateUserRequest;
 import com.bitrosh.backend.dto.core.MyUserInfoDto;
 import com.bitrosh.backend.dao.entity.User;
 import com.bitrosh.backend.dto.core.UserInfoByWorkspaceDto;
@@ -16,13 +15,13 @@ import com.bitrosh.backend.exception.NoRulesException;
 import com.bitrosh.backend.exception.UniqueValueExistsException;
 import com.bitrosh.backend.dao.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -81,6 +80,7 @@ public class UserService {
         return dto;
     }
 
+    @Cacheable(value = "workspaceUsers", key = "#workspaceName + '_' + #pageable.pageNumber + '_' + #pageable.pageSize")
     public Page<UserInfoByWorkspaceDto> getUserListByWorkspaceName(User user, String workspaceName, Pageable pageable) {
         if (workspaceService.hasNoRulesForWorkspace(user, workspaceName)) {
             throw new NoRulesException("У вас нет прав к этому рабочему пространству");
@@ -104,12 +104,5 @@ public class UserService {
                         pageable),
                 UserInfoDto.class
         );
-    }
-
-    @Deprecated
-    public void getAdmin() {
-        User user = getCurrentUser();
-        user.setRole(User.Role.ADMIN);
-        save(user);
     }
 }

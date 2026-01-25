@@ -200,6 +200,7 @@ class _MessageInputState extends State<MessageInput> {
               Expanded(
                 child: TextField(
                   maxLines: null,
+                  maxLength: 10000,
                   keyboardType: TextInputType.multiline,
                   textAlign: TextAlign.start,
                   cursorColor: const Color.fromRGBO(242, 196, 206, 0.5),
@@ -214,6 +215,7 @@ class _MessageInputState extends State<MessageInput> {
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
                     focusedBorder: InputBorder.none,
+                    counterText: '',
                   ),
                 ),
               ),

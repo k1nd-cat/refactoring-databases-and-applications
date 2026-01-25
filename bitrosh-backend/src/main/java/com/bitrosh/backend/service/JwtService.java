@@ -1,15 +1,14 @@
 package com.bitrosh.backend.service;
 
-import java.security.Key;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
+import javax.crypto.SecretKey;
 
 import com.bitrosh.backend.dao.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,20 +20,36 @@ public class JwtService {
 
     @Value("${token.signing.key}")
     private String jwtSigningKey;
-    @Value("${token.expiration_in_days:100}")
-    private Long expirationInDays;
+    @Value("${token.access.expiration_minutes:15}")
+    private Long accessTokenExpirationMinutes;
+    @Value("${token.refresh.expiration_days:7}")
+    private Long refreshTokenExpirationDays;
 
     public String extractUserName(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
-    public String generateToken(UserDetails userDetails) {
+    public String generateAccessToken(UserDetails userDetails) {
         Map<String, Object> claims = new HashMap<>();
         if (userDetails instanceof User customUserDetails) {
             claims.put("id", customUserDetails.getId());
             claims.put("role", customUserDetails.getRole());
         }
-        return generateToken(claims, userDetails);
+        return generateToken(claims, userDetails, accessTokenExpirationMinutes * 60 * 1000);
+    }
+
+    public String generateRefreshToken(UserDetails userDetails) {
+        Map<String, Object> claims = new HashMap<>();
+        if (userDetails instanceof User customUserDetails) {
+            claims.put("id", customUserDetails.getId());
+            claims.put("role", customUserDetails.getRole());
+        }
+        return generateToken(claims, userDetails, refreshTokenExpirationDays * 24 * 60 * 60 * 1000);
+    }
+
+    @Deprecated
+    public String generateToken(UserDetails userDetails) {
+        return generateAccessToken(userDetails);
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
@@ -47,11 +62,14 @@ public class JwtService {
         return claimsResolvers.apply(claims);
     }
 
-    private String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
-        return Jwts.builder().claims(extraClaims).subject(userDetails.getUsername())
+    private String generateToken(Map<String, Object> extraClaims, UserDetails userDetails, long expirationMillis) {
+        return Jwts.builder()
+                .claims(extraClaims)
+                .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + expirationInDays * 1000 * 60 * 24))
-                .signWith(getSigningKey(), SignatureAlgorithm.HS256).compact();
+                .expiration(new Date(System.currentTimeMillis() + expirationMillis))
+                .signWith(getSigningKey())
+                .compact();
     }
 
     private boolean isTokenExpired(String token) {
@@ -64,13 +82,13 @@ public class JwtService {
 
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
-                .setSigningKey(getSigningKey())
+                .verifyWith(getSigningKey())
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
-    private Key getSigningKey() {
+    private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(jwtSigningKey);
         return Keys.hmacShaKeyFor(keyBytes);
     }

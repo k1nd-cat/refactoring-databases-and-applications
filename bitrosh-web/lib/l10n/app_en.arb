@@ -1,0 +1,93 @@
+{
+  "@@locale": "en",
+  "appTitle": "BiTrosh",
+  "@appTitle": {
+    "description": "Application title"
+  },
+  "login": "Login",
+  "@login": {
+    "description": "Login button"
+  },
+  "username": "Username",
+  "@username": {
+    "description": "Username field"
+  },
+  "password": "Password",
+  "@password": {
+    "description": "Password field"
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Cancel button"
+  },
+  "save": "Save",
+  "@save": {
+    "description": "Save button"
+  },
+  "create": "Create",
+  "@create": {
+    "description": "Create button"
+  },
+  "edit": "Edit",
+  "@edit": {
+    "description": "Edit button"
+  },
+  "delete": "Delete",
+  "@delete": {
+    "description": "Delete button"
+  },
+  "title": "Title",
+  "@title": {
+    "description": "Title field"
+  },
+  "description": "Description",
+  "@description": {
+    "description": "Description field"
+  },
+  "name": "Name",
+  "@name": {
+    "description": "Name field"
+  },
+  "writeMessage": "Write a message...",
+  "@writeMessage": {
+    "description": "Message field hint"
+  },
+  "newComment": "New comment...",
+  "@newComment": {
+    "description": "Comment field hint"
+  },
+  "replyToComment": "Reply to comment...",
+  "@replyToComment": {
+    "description": "Reply to comment hint"
+  },
+  "editColumn": "Edit column",
+  "@editColumn": {
+    "description": "Edit column dialog title"
+  },
+  "newColumn": "New column",
+  "@newColumn": {
+    "description": "New column dialog title"
+  },
+  "editCard": "Edit card",
+  "@editCard": {
+    "description": "Edit card dialog title"
+  },
+  "newCard": "New card",
+  "@newCard": {
+    "description": "New card dialog title"
+  },
+  "comments": "Comments: {title}",
+  "@comments": {
+    "description": "Comments dialog title",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "requiredField": "Required field",
+  "@requiredField": {
+    "description": "Required field message"
+  }
+}
+

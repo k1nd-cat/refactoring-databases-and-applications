@@ -18,9 +18,12 @@ import com.bitrosh.backend.exception.EntityNotFoundException;
 import com.bitrosh.backend.exception.NoRulesException;
 import com.bitrosh.backend.exception.UniqueValueExistsException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -34,6 +37,7 @@ public class WorkspaceService {
     private final RoleService roleService;
     private final DtoMapper dtoMapper;
 
+    @Cacheable(value = "workspaces", key = "#user.id + '_' + #pageable.pageNumber + '_' + #pageable.pageSize")
     public Page<WorkspaceResDto> getAllWorkspaces(User user, Pageable pageable) {
         return dtoMapper.map(
                 user.isAdmin() ?
@@ -46,7 +50,8 @@ public class WorkspaceService {
         );
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = "workspaces", allEntries = true)
     public WorkspaceResDto create(User user, WorkspaceReqDto workspace) {
         if (workspaceRepository.existsByName(workspace.getName())) {
             throw new UniqueValueExistsException("Рабочее пространство с таким именем уже существует");
@@ -65,7 +70,8 @@ public class WorkspaceService {
         return dto;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {"workspaces", "workspaceUsers"}, allEntries = true)
     public void delete(User user, String workspaceName) {
         Workspace workspace = workspaceRepository.findById(workspaceName).orElseThrow(
                 () -> new EntityNotFoundException("Рабочее пространство с именем " + workspaceName + " не найдено")
@@ -78,7 +84,8 @@ public class WorkspaceService {
         workspaceRepository.delete(workspace);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {"workspaces", "workspaceUsers"}, allEntries = true)
     public void inviteUser(User user, String workspaceName, String username, String roleName) {
         Workspace workspace = workspaceRepository.findById(workspaceName).orElseThrow(
                 () -> new EntityNotFoundException("Рабочее пространство с именем " + workspaceName + " не найдено")
@@ -126,5 +133,60 @@ public class WorkspaceService {
         );
         user.setCurrentWorkspace(workspace);
         userRepository.save(user);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {"workspaces", "workspaceUsers"}, allEntries = true)
+    public void updateUserRole(User user, String workspaceName, String username, String roleName) {
+        if (!workspaceRepository.existsByName(workspaceName)) {
+            throw new EntityNotFoundException("Рабочее пространство с именем " + workspaceName + " не найдено");
+        }
+        
+        // Check user has ADMIN role in workspace
+        if (hasNoRulesForWorkspace(user, workspaceName, WorkspaceOrChatRoleDto.ADMIN.name())) {
+            throw new NoRulesException("У вас нет прав на изменение ролей пользователей в этом рабочем пространстве");
+        }
+        
+        // Find UserWorkspace by workspace and username
+        UserWorkspace userWorkspace = userWorkspaceRepository.findByWorkspaceNameAndUsername(workspaceName, username)
+                .orElseThrow(() -> new EntityNotFoundException("Пользователь " + username + " не найден в рабочем пространстве " + workspaceName));
+        
+        // Get new role
+        Role role = roleRepository.findByName(roleName).orElseThrow(
+                () -> new EntityNotFoundException("Роль с именем " + roleName + " не найдена")
+        );
+        
+        // Update the role
+        userWorkspace.setRole(role);
+        userWorkspaceRepository.save(userWorkspace);
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    @CacheEvict(value = {"workspaces", "workspaceUsers"}, allEntries = true)
+    public void removeUser(User user, String workspaceName, String username) {
+        if (!workspaceRepository.existsByName(workspaceName)) {
+            throw new EntityNotFoundException("Рабочее пространство с именем " + workspaceName + " не найдено");
+        }
+        
+        // Check user has ADMIN role in workspace
+        if (hasNoRulesForWorkspace(user, workspaceName, WorkspaceOrChatRoleDto.ADMIN.name())) {
+            throw new NoRulesException("У вас нет прав на удаление пользователей из этого рабочего пространства");
+        }
+        
+        // Find user to remove
+        User userToRemove = userRepository.findByUsername(username).orElseThrow(
+                () -> new EntityNotFoundException("Пользователь с именем " + username + " не найден")
+        );
+        
+        // Prevent removing yourself
+        if (user.getId().equals(userToRemove.getId())) {
+            throw new NoRulesException("Вы не можете удалить себя из рабочего пространства");
+        }
+        
+        // Find and delete UserWorkspace entry
+        UserWorkspace userWorkspace = userWorkspaceRepository.findByWorkspaceNameAndUsername(workspaceName, username)
+                .orElseThrow(() -> new EntityNotFoundException("Пользователь " + username + " не найден в рабочем пространстве " + workspaceName));
+        
+        userWorkspaceRepository.delete(userWorkspace);
     }
 }

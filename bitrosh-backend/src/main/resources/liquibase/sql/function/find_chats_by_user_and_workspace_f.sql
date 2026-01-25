@@ -11,10 +11,10 @@ returns table(
     id bigint,
     type text,
     title text,
-    createdAt timestamp,
+    createdAt timestamptz,
     createdBy text,
     lastMessageText text,
-    lastMessageTime timestamp,
+    lastMessageTime timestamptz,
     lastMessageSenderId bigint,
     foldersJsonArray json,
     participantsJsonArray json
@@ -68,10 +68,10 @@ begin
         )
         select
             c.id as id,
-            c.type as type,
-            c.title as title,
+            c.type::text as type,
+            c.title::text as title,
             c.created_at as createdAt,
-            u.username as createdBy,
+            u.username::text as createdBy,
             lmd.last_message_text as lastMessageText,
             lm.last_message_time as lastMessageTime,
             lmd.sender_id as lastMessageSenderId,

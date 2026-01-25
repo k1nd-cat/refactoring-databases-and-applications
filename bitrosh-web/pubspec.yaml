@@ -5,7 +5,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.5.3
+  sdk: ^3.9.2
 
 dependencies:
   flutter:
@@ -13,13 +13,13 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   provider: ^6.1.2
-  flutter_bloc: ^8.1.6
-  equatable: ^2.0.7
   shared_preferences: ^2.3.3
   http: ^1.2.2
   intl: ^0.20.1
   stomp_dart_client: ^2.1.0
   file_picker: ^9.0.0
+  flutter_localizations:
+    sdk: flutter
 
 dev_dependencies:
   flutter_test:
@@ -29,3 +29,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  generate: true
+
+flutter_intl:
+  enabled: true
+  class_name: AppLocalizations
+  main_locale: ru
+  arb_dir: lib/l10n
+  output_dir: lib/l10n/generated

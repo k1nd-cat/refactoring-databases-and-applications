@@ -8,11 +8,11 @@ create table if not exists card
     created_by bigint references users (id) not null,
     executor_id bigint references users (id),
     sprint_id bigint references sprint (id),
-    title text check (char_length(title) >= 1),
+    title varchar(500) check (char_length(title) >= 1),
     content text check (char_length(content) >= 1),
-    created_at timestamp not null default current_timestamp,
-    updated_at timestamp not null default current_timestamp,
-    deadline timestamp,
+    created_at timestamptz not null default current_timestamp,
+    updated_at timestamptz not null default current_timestamp,
+    deadline timestamptz,
 
     check (title is not null or content is not null)
 );

@@ -12,7 +12,7 @@ class MainRepository {
   Future<List<ChatPreview>> getChatPreviews(String workspaceName) async {
     final token = await getToken();
     final response = await http.get(
-      Uri.parse('$url/chat/my?workspace_name=$workspaceName'),
+      Uri.parse('$url/api/v1/chats?workspace_name=$workspaceName'),
       headers: {
         'Authorization': 'Bearer $token',
       },
@@ -24,10 +24,23 @@ class MainRepository {
     } else if (response.statusCode == 401) {
       throw AuthException();
     } else if (response.statusCode == 403) {
-      throw ServerException('Вот тут произошла ошибка');
+      try {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        final message = data['message'] as String? ?? 'Доступ запрещен';
+        throw ServerException(message);
+      } catch (e) {
+        if (e is ServerException) rethrow;
+        throw ServerException('Доступ запрещен');
+      }
     } else {
-      final data = jsonDecode(utf8.decode(response.bodyBytes));
-      throw ServerException(data['message']);
+      try {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        final message = data['message'] as String? ?? 'Ошибка при загрузке чатов';
+        throw ServerException(message);
+      } catch (e) {
+        if (e is ServerException) rethrow;
+        throw ServerException('Ошибка при загрузке чатов (${response.statusCode})');
+      }
     }
   }
 
@@ -35,13 +48,13 @@ class MainRepository {
     final token = await getToken();
     final user = getUser();
     final response = await http.post(
-      Uri.parse('$url/chat/create/private'),
+      Uri.parse('$url/api/v1/chats/private'),
       headers: {
         'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
       },
       body: jsonEncode({
-        // 'workspaceName': User().currentWorkspace!.title,
-        'workspaceName': user.currentWorkspace!.title,
+        'workspaceName': user.currentWorkspace!.name,
         'userId': userId,
       }),
     );
@@ -50,8 +63,14 @@ class MainRepository {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       return ChatPreview.fromJson(data);
     } else {
-      // TODO: Добавить логику обработки ошибок
-      throw Exception();
+      try {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        final message = data['message'] as String? ?? 'Ошибка при создании приватного чата';
+        throw ServerException(message);
+      } catch (e) {
+        if (e is ServerException) rethrow;
+        throw ServerException('Ошибка при создании приватного чата (${response.statusCode})');
+      }
     }
   }
 
@@ -59,14 +78,13 @@ class MainRepository {
     final token = await getToken();
     final user = getUser();
     final response = await http.post(
-      Uri.parse('$url/chat/create/private'),
+      Uri.parse('$url/api/v1/chats/group'),
       headers: {
         'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
       },
-      // TODO: Убедиться, что правильно работает
       body: jsonEncode({
-        // 'workspaceName': User().currentWorkspace!.title,
-        'workspaceName': user.currentWorkspace!.title,
+        'workspaceName': user.currentWorkspace!.name,
         'title': title,
         'userIds': userIds,
       }),
@@ -76,8 +94,14 @@ class MainRepository {
       final data = jsonDecode(utf8.decode(response.bodyBytes));
       return ChatPreview.fromJson(data);
     } else {
-      // TODO: Добавить логику обработки ошибок
-      throw Exception();
+      try {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        final message = data['message'] as String? ?? 'Ошибка при создании группового чата';
+        throw ServerException(message);
+      } catch (e) {
+        if (e is ServerException) rethrow;
+        throw ServerException('Ошибка при создании группового чата (${response.statusCode})');
+      }
     }
   }
 }

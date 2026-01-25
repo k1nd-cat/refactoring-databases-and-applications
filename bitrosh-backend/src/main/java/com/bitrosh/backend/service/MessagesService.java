@@ -1,6 +1,5 @@
 package com.bitrosh.backend.service;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -19,6 +18,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -49,7 +49,7 @@ public class MessagesService {
         return dtoMapper.map(messageRepository.findMessages(chatId, cutoffTime, pageable), MessageDto.class);
     }
 
-    @Transactional(rollbackFor = {Exception.class, Error.class})
+    @Transactional(isolation = Isolation.READ_COMMITTED, rollbackFor = {Exception.class, Error.class})
     public MessageDto sendMessage(
             User user,
             Long chatId,
@@ -98,7 +98,7 @@ public class MessagesService {
         return res;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public MessageDto editMessage(
         User user,
         Long messageId,
@@ -133,7 +133,7 @@ public class MessagesService {
                 .body(new InputStreamResource(minioService.getFile(message.getFilePath())));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void readMessages(User user, Long chatId, LocalDateTime cutoffTime) {
         if (!chatService.isUserExistsInChat(chatId, user.getId())) {
             throw new IllegalOperationException("Вы не можете читать сообщения из чатов, в которых вас нет");
@@ -146,7 +146,7 @@ public class MessagesService {
                         .forEach(m -> webSocketService.notifyUpdate(u.getUsername(), m)));
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteMessage(User user, Long messageId) {
         Message message = messageRepository.findById(messageId)
                 .orElseThrow(() -> new EntityNotFoundException("Сообщение с таким id не было найдено"));

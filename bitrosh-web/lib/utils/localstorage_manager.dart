@@ -20,9 +20,9 @@ Future<void> removeToken() async {
   await prefs.remove('token');
 }
 
-void saveUser(User2 user) =>
+void saveUser(User user) =>
     window.localStorage['user'] = jsonEncode(user.toJson());
 
-User2 getUser() => User2.fromJson(jsonDecode(window.localStorage['user']!));
+User getUser() => User.fromJson(jsonDecode(window.localStorage['user']!));
 
 void removeUser() => window.localStorage.remove('user');

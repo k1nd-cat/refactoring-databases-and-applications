@@ -16,6 +16,7 @@ import com.bitrosh.backend.exception.EntityNotFoundException;
 import com.bitrosh.backend.exception.NoRulesException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -51,7 +52,7 @@ public class CardCommentService {
         return dtoMapper.map(cardComment, CardCommentResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CardCommentResDto createCardComment(User user, CardCommentReqDto dto) {
         Card card = cardRepository.findById(dto.getCardId())
                 .orElseThrow(() -> new EntityNotFoundException("Карточка с таким id не была найдена"));
@@ -74,7 +75,7 @@ public class CardCommentService {
                 .build()), CardCommentResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public CardCommentResDto editCardComment(User user, Long id, CardCommentReqDto dto) {
         CardComment cardComment = cardCommentRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Комментарий с таким id не был найден"));
@@ -96,7 +97,7 @@ public class CardCommentService {
         return dtoMapper.map(cardCommentRepository.save(cardComment), CardCommentResDto.class);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public void deleteCardComment(User user, Long id) {
         CardComment cardComment = cardCommentRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Комментарий с таким id не был найден"));

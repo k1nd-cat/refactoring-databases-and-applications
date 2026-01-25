@@ -1,6 +1,7 @@
 package com.bitrosh.backend.controller;
 
 import com.bitrosh.backend.dto.auth.JwtAuthDto;
+import com.bitrosh.backend.dto.auth.RefreshTokenRequest;
 import com.bitrosh.backend.dto.auth.SignInRequest;
 import com.bitrosh.backend.dto.auth.SignUpRequest;
 import com.bitrosh.backend.service.AuthService;
@@ -15,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/auth")
+@RequestMapping("/api/v1/auth")
 @Tag(name = "Аутентификация")
 public class AuthController {
 
@@ -31,6 +32,12 @@ public class AuthController {
     @PostMapping("/sign-in")
     public JwtAuthDto signIn(@RequestBody @Valid SignInRequest request) {
         return authenticationService.signIn(request);
+    }
+
+    @Operation(summary = "Обновление access токена")
+    @PostMapping("/refresh")
+    public JwtAuthDto refreshToken(@RequestBody @Valid RefreshTokenRequest request) {
+        return authenticationService.refreshToken(request);
     }
 
 }

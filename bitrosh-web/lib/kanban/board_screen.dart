@@ -207,6 +207,7 @@ class _BoardScreenState extends State<BoardScreen> {
               TextFormField(
                 initialValue: title,
                 decoration: const InputDecoration(labelText: 'Название'),
+                maxLength: 256,
                 validator: (v) => v!.isEmpty ? 'Обязательное поле' : null,
                 onSaved: (v) => title = v!,
               ),
@@ -263,6 +264,7 @@ class _BoardScreenState extends State<BoardScreen> {
                 TextFormField(
                   initialValue: title,
                   decoration: const InputDecoration(labelText: 'Заголовок'),
+                  maxLength: 500,
                   validator: (v) => v!.isEmpty ? 'Обязательное поле' : null,
                   onSaved: (v) => title = v!,
                 ),
@@ -271,6 +273,7 @@ class _BoardScreenState extends State<BoardScreen> {
                   initialValue: content,
                   decoration: const InputDecoration(labelText: 'Описание'),
                   maxLines: 3,
+                  maxLength: 5000,
                   onSaved: (v) => content = v!,
                 ),
               ],
@@ -464,8 +467,10 @@ class _CommentDialogState extends State<CommentDialog> {
                           ? 'Ответ на комментарий...'
                           : 'Новый комментарий...',
                       border: OutlineInputBorder(),
+                      counterText: '',
                     ),
                     maxLines: 3,
+                    maxLength: 2000,
                   ),
                 ),
                 IconButton(

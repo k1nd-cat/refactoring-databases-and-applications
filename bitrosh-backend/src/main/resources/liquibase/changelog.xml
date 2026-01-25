@@ -25,6 +25,9 @@
     <include file="sql/table/card_comments.sql" relativeToChangelogFile="true"/>
     <include file="sql/table/folder.sql" relativeToChangelogFile="true"/>
     <include file="sql/table/chat_folder.sql" relativeToChangelogFile="true"/>
+    <include file="sql/table/refresh_tokens.sql" relativeToChangelogFile="true"/>
+
+    <include file="sql/index/composite_indexes.sql" relativeToChangelogFile="true"/>
 
     <include file="sql/data/add_start_data.sql" relativeToChangelogFile="true"/>
 </databaseChangeLog>

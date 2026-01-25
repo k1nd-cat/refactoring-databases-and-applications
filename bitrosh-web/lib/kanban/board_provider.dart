@@ -207,6 +207,16 @@ class BoardProvider with ChangeNotifier {
   }
 
   Future<void> addComment(String content, int cardId, [int? replyToCommentId]) async {
+    // Validation according to backend CardCommentReqDto
+    if (content.isEmpty) {
+      _handleError('Текст комментария не может быть пустым');
+      return;
+    }
+    if (cardId <= 0) {
+      _handleError('Id карточки не может быть пустым');
+      return;
+    }
+
     _startLoading();
     try {
       final newComment = await ApiService.createCommentToCard(
